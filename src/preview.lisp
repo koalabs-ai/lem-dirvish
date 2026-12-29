@@ -1,9 +1,11 @@
 (in-package :lem-dirvish)
 
 (define-major-mode dirvish-preview-mode ()
-    (:name "Preview")
+    (:name "Preview"
+     :keymap *dirvish-preview-mode-keymap*)
   (setf (variable-value 'line-wrap :buffer (current-buffer)) nil
-        (variable-value 'highlight-line :buffer (current-buffer)) nil))
+        (variable-value 'highlight-line :buffer (current-buffer)) nil
+        (variable-value 'modeline-format :buffer (current-buffer)) '("  ")))
 
 (defun make-pane-buffer (name)
   (let ((buffer (make-buffer name :temporary t :enable-undo-p nil)))

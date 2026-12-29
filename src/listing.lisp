@@ -5,6 +5,9 @@
      :keymap *dirvish-mode-keymap*)
   (setf (variable-value 'line-wrap :buffer (current-buffer)) nil
         (variable-value 'highlight-line :buffer (current-buffer)) t
+        ;; short: the columns are narrow, and the title already says the folder
+        (variable-value 'modeline-format :buffer (current-buffer))
+        '("  Dirvish" (modeline-posline nil :right))
         (buffer-read-only-p (current-buffer)) t))
 
 (defstruct listing
@@ -162,7 +165,7 @@
 (defun insert-header (point listing width)
   (let* ((git (listing-git listing))
          (marks (hash-table-count (listing-marks listing)))
-         (details (format nil "~@[  ⎇ ~A~]~:[  by ~(~A~)~;~*~]~:[~;  reversed~]~@[  only \"~A\"~]~:[~;  ~:*~D marked~]"
+         (details (format nil "~@[  on ~A~]~:[  by ~(~A~)~;~*~]~:[~;  reversed~]~@[  only \"~A\"~]~:[~;  ~:*~D marked~]"
                           (and git (git-info-branch git))
                           (eq :name (listing-sort listing)) (listing-sort listing)
                           (listing-reverse listing)
@@ -289,7 +292,9 @@
       (refresh listing))))
 
 (defun listing-buffer-name (directory)
-  (format nil "~A/" (string-right-trim "/" (short-path directory))))
+  ;; no "/" at the end: completions take such a name for a folder to go into
+  (let ((name (string-right-trim "/" (short-path directory))))
+    (if (string= name "") "/" name)))
 
 (defun visit-directory (listing directory &optional select)
   "Show DIRECTORY in LISTING with the cursor on SELECT, or where it last was."

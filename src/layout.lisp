@@ -126,7 +126,12 @@
   (let ((session (active-session)))
     (stay-on-files)
     (cond ((null session)
+           (close-empty-side)
            (follow-side))
+          ;; the list was killed (C-x k) or its window deleted: that closes everything
+          ((or (deleted-buffer-p (listing-buffer (session-listing session)))
+               (deleted-window-p (session-window session)))
+           (dirvish-quit))
           ;; something else was opened in the listing's window: go there for real
           ((and (eq (current-window) (session-window session))
                 (null (buffer-listing (window-buffer (current-window)))))

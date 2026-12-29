@@ -7,8 +7,9 @@
             (and file (as-path (pathname file))))))
 
 (define-command dirvish () ()
-  "Open the file manager on the whole screen, at the current file."
-  (cond ((active-session) (dirvish-quit))
+  "Open the file manager on the whole screen, at the current file.
+When it is already open, go to its list; q closes it."
+  (cond ((active-session) (setf (current-window) (session-window *session*)))
         (t (let ((listing (buffer-listing)))
              (if (and listing (not (listing-side-p listing)))
                  (open-session (current-buffer))
@@ -41,10 +42,24 @@
   (let ((listing (buffer-listing)))
     (cond (*session*
            (let ((buffer (close-session)))
-             (unless (get-buffer-windows buffer) (delete-buffer buffer))))
+             (unless (or (deleted-buffer-p buffer) (get-buffer-windows buffer))
+               (delete-buffer buffer))))
           ((null listing) (message "Dirvish is not open"))
           ((listing-side-p listing) (close-side))
           (t (quit-window (current-window) :kill-buffer t)))))
+
+(defun ask-buffer-to-kill ()
+  (let ((name (buffer-name (current-buffer))))
+    (if (listing-side-p (current-listing))
+        ;; Lem does not list the buffer of the tree, so its own prompt refuses it
+        (prompt-for-string "Kill buffer: " :initial-value name)
+        (prompt-for-buffer "Kill buffer: " :default name :existing t))))
+
+(define-command dirvish-kill-buffer (&optional (name (ask-buffer-to-kill))) ()
+  "Kill a buffer. When it is this file list, close the file manager."
+  (if (equal name (buffer-name (current-buffer)))
+      (dirvish-quit)
+      (kill-buffer name)))
 
 (defun open-file (path)
   (cond ((active-session)

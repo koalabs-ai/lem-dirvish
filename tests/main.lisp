@@ -21,12 +21,18 @@
       (assert (uiop:string-prefix-p "/tmp/lem-dirvish-test-" root))
       (uiop:run-program (list "rm" "-rf" "--" root)))))
 
+;; Lem 2.3.0 keeps the current buffer of the previous fake screen
+(defmacro with-screen (() &body body)
+  `(with-fake-interface ()
+     (setf (lem:current-buffer) (lem:window-buffer (lem:current-window)))
+     ,@body))
+
 (defmacro with-folder ((root &optional setup) &body body)
   `(call-with-folder (lambda (,root) ,@(when setup `((sh ,root ,setup))) ,@body)))
 
 (defmacro with-listing ((listing root &optional setup) &body body)
   `(with-folder (,root ,setup)
-     (with-fake-interface ()
+     (with-screen ()
        (lem:switch-to-buffer (lem-dirvish::make-listing-buffer ,root))
        (let ((,listing (lem-dirvish::buffer-listing)))
          (declare (ignorable ,listing))
@@ -222,7 +228,7 @@ printf '#!/bin/sh\\nfor f in \"$@\"; do mv -- \"$f\" %s/out/; done\\n' \"$PWD\" 
 
 (deftest moved-files-keep-their-buffer
   (with-folder (root "mkdir d; echo 1 > d/f")
-    (with-fake-interface ()
+    (with-screen ()
       (let ((buffer (lem:find-file-buffer (lem-dirvish::as-pathname (lem-dirvish::join-path root "d/f")))))
         (sh root "mv d e")
         (lem-dirvish::follow-moved-buffers (lem-dirvish::join-path root "d") (lem-dirvish::join-path root "e"))
@@ -246,7 +252,7 @@ printf '#!/bin/sh\\nfor f in \"$@\"; do mv -- \"$f\" %s/out/; done\\n' \"$PWD\" 
 
 (deftest full-view-comes-and-goes
   (with-folder (root "mkdir d; echo hola > f; echo x > d/x")
-    (with-fake-interface ()
+    (with-screen ()
       (let ((origin (lem:current-buffer)))
         (lem:split-window-horizontally (lem:current-window))
         (let ((windows (lem:window-list)) (frame (lem:current-frame)))
@@ -274,7 +280,7 @@ printf '#!/bin/sh\\nfor f in \"$@\"; do mv -- \"$f\" %s/out/; done\\n' \"$PWD\" 
 
 (deftest side-tree-follows
   (with-folder (root "git init -q .; mkdir -p a/b; echo 1 > a/b/deep; echo 2 > top")
-    (with-fake-interface ()
+    (with-screen ()
       (lem:find-file (lem-dirvish::as-pathname (lem-dirvish::join-path root "a/b/deep")))
       (dirvish-side)
       (let ((side (lem-dirvish::side-listing)))
@@ -283,5 +289,67 @@ printf '#!/bin/sh\\nfor f in \"$@\"; do mv -- \"$f\" %s/out/; done\\n' \"$PWD\" 
         (lem:find-file (lem-dirvish::as-pathname (lem-dirvish::join-path root "top")))
         (lem-dirvish::after-command)
         (ok (equal "top" (lem-dirvish::entry-name (lem-dirvish::current-entry side)))))
-      (dirvish-side)
+      (dirvish-side) ; go to it
+      (dirvish-side) ; close it
       (ok (null (lem-dirvish::side-listing))))))
+
+(deftest every-way-of-closing
+  (flet ((check (name close)
+           (with-folder (root "echo hi > a; echo ho > b")
+             (with-screen ()
+               (let ((file (lem:find-file-buffer (lem-dirvish::as-pathname (lem-dirvish::join-path root "a")))))
+                 (lem:switch-to-buffer file)
+                 (lem:split-window-horizontally (lem:current-window))
+                 (let ((frame (lem:current-frame)) (windows (lem:window-list)))
+                   (dirvish)
+                   (ok (lem-dirvish::active-session) name)
+                   (funcall close)
+                   (lem-dirvish::after-command)
+                   (ok (null lem-dirvish::*session*) "it is closed")
+                   (ok (eq frame (lem:current-frame)))
+                   (ok (equal windows (lem:window-list)) "the windows are back")
+                   (ok (every (lambda (window) (eq file (lem:window-buffer window))) windows))
+                   (ok (eq file (lem:current-buffer)))
+                   (ok (null (lem-dirvish::all-listings)) "no list is left"))
+                 (lem:delete-other-windows)
+                 (lem:switch-to-buffer (lem:make-buffer "dirvish-end"))
+                 (lem:delete-buffer file)))))
+         (go-to (buffer)
+           (setf (lem:current-window) (first (lem:get-buffer-windows buffer)))))
+    (check "q" #'dirvish-quit)
+    (check "q in the preview"
+           (lambda ()
+             (go-to (lem-dirvish::session-preview-buffer lem-dirvish::*session*))
+             (dirvish-quit)))
+    (check "C-x k" (lambda ()
+                     (lem-dirvish::dirvish-kill-buffer (lem:buffer-name (lem:current-buffer)))))
+    (check "killing the list another way" (lambda () (lem:kill-buffer (lem:current-buffer))))
+    (check "deleting the window of the list" (lambda () (lem:delete-window (lem:current-window))))))
+
+(deftest dirvish-again-keeps-it-open
+  (with-listing (l root "touch a")
+    (dirvish)
+    (let ((session lem-dirvish::*session*))
+      (dirvish)
+      (ok (and session (eq session lem-dirvish::*session*))))))
+
+(deftest side-tree-opens-focuses-and-closes
+  (with-folder (root "mkdir .git; echo hi > a")
+    (with-screen ()
+      (let ((file (lem:find-file-buffer (lem-dirvish::as-pathname (lem-dirvish::join-path root "a")))))
+        (lem:switch-to-buffer file)
+        (flet ((side () (lem:frame-leftside-window (lem:current-frame))))
+          (dirvish-side)
+          (ok (side))
+          (ok (eq file (lem:current-buffer)) "the file keeps the cursor")
+          (dirvish-side)
+          (ok (eq (side) (lem:current-window)) "again: go to the tree")
+          (dirvish-side)
+          (ok (null (side)) "from inside: close it")
+          (ok (eq file (lem:current-buffer)))
+          (dirvish-side)
+          (dirvish-side)
+          (lem-dirvish::dirvish-kill-buffer (lem:buffer-name (lem:current-buffer)))
+          (ok (null (side)) "killing the tree closes its window"))
+        (lem:switch-to-buffer (lem:make-buffer "dirvish-end"))
+        (lem:delete-buffer file)))))

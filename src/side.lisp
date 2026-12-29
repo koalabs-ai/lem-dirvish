@@ -12,6 +12,17 @@
                            (sb-ext:native-namestring (as-pathname directory :directory t))))
                          (as-pathname directory :directory t)))))
 
+(defvar *side-window* nil "The window of the side tree.")
+
+(defun close-empty-side ()
+  "Close the side window when its tree was killed."
+  (when (and *side-window*
+             (eq *side-window* (frame-leftside-window (current-frame)))
+             (null (side-listing)))
+    (when (eq (current-window) *side-window*) (next-window))
+    (delete-leftside-window)
+    (setf *side-window* nil)))
+
 (defun close-side ()
   (let ((window (frame-leftside-window (current-frame))))
     (when window
@@ -46,14 +57,19 @@
         (when (path-exists-p path) (reveal listing path))))))
 
 (define-command dirvish-side () ()
-  "Open or close the project tree at the left."
+  "Open the project tree at the left. When it is open, go to it; from inside, close it."
   (cond ((active-session) (editor-error "Close the full view first, with q"))
-        ((side-listing) (close-side))
+        ((side-listing)
+         (let ((window (frame-leftside-window (current-frame))))
+           (if (eq (current-window) window)
+               (close-side)
+               (setf (current-window) window))))
         (t (when (frame-leftside-window (current-frame))
              (editor-error "Another side window is open"))
            (let ((buffer (make-listing-buffer (project-root (start-place)) :side-p t)))
              (make-leftside-window buffer :width *side-width*)
              (setf (not-switchable-buffer-p buffer) t
-                   *followed* nil)
+                   *followed* nil
+                   *side-window* (frame-leftside-window (current-frame)))
              (draw (buffer-listing buffer))
              (follow-side)))))

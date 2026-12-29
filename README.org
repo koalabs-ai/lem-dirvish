@@ -3,7 +3,7 @@
 A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspired by [[https://github.com/alexluigit/dirvish][Dirvish]] for Emacs. It is written from scratch in Common Lisp.
 
 #+begin_example
- docs/     │~/project/src  ⎇ main  2 marked                  │(defun hello (name)
+ docs/     │~/project/src  on main 2 marked                  │(defun hello (name)
  notes/    │  ▸ 📁 main/java/   Add the first files  3m    1 │  "Greet NAME."
 ›src/      │*M   hello.lisp     Fix the greeting     1m   62 │  (format t "Hello, ~a" name))
  README.md │*?   new.lisp                           now  310 │
@@ -34,9 +34,9 @@ Needs Lem 2.3.0 or later on SBCL. In =init.lisp=:
 
 | Command                 | What it does                                   |
 |-------------------------+------------------------------------------------|
-| =dirvish=               | Open or close the full view at this file       |
+| =dirvish=               | Open the full view at this file; =q= closes it   |
 | =dirvish-dwim=          | Open the listing in this window only           |
-| =dirvish-side=          | Open or close the project tree                 |
+| =dirvish-side=          | Open the project tree, go to it, close it      |
 | =dirvish-quick-access=  | Jump to one of your places                     |
 
 * Keys

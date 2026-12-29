@@ -4,7 +4,8 @@
         :in '(("Return" dirvish-open) ("o" dirvish-open-other-window)
               ("^" dirvish-up) ("Backspace" dirvish-up)
               ("Tab" dirvish-subtree-toggle) ("n" next-line) ("p" previous-line)
-              ("g" dirvish-refresh) ("q" dirvish-quit) ("M-t" dirvish-layout-toggle)
+              ("g" dirvish-refresh) ("q" dirvish-quit) ("C-x k" dirvish-kill-buffer)
+              ("M-t" dirvish-layout-toggle)
               ("m" dirvish-mark) ("u" dirvish-unmark) ("U" dirvish-unmark-all)
               ("t" dirvish-toggle-marks)
               ("C" dirvish-copy) ("R" dirvish-rename) ("D" dirvish-delete)
@@ -14,5 +15,7 @@
               ("." dirvish-toggle-hidden) ("a" dirvish-quick-access)
               ("i" dirvish-info) ("?" dirvish-help))
       :do (define-key *dirvish-mode-keymap* keys command))
+
+(define-key *dirvish-preview-mode-keymap* "q" 'dirvish-quit)
 
 (add-hook *post-command-hook* 'after-command)
