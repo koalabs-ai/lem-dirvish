@@ -2,12 +2,7 @@
 
 A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspired by [[https://github.com/alexluigit/dirvish][Dirvish]] for Emacs. It is written from scratch in Common Lisp.
 
-#+begin_example
- docs/     │~/project/src  on main 2 marked                  │(defun hello (name)
- notes/    │  ▸ 📁 main/java/   Add the first files  3m    1 │  "Greet NAME."
-›src/      │*M   hello.lisp     Fix the greeting     1m   62 │  (format t "Hello, ~a" name))
- README.md │*?   new.lisp                           now  310 │
-#+end_example
+[[file:demo/out/browse-dark.gif]]
 
 - Parent folder, listing and live preview, side by side. Closing it brings back your windows exactly as they were.
 - Git state, branch and last commit message for each file, read in the background without taking locks. Works in worktrees.
@@ -17,14 +12,45 @@ A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspi
 - Nothing is overwritten: a name in use gets a number. Delete moves to the trash.
 - Files that may hold secrets (=.env=, =.pem=, =.key=, =.gpg=...) are not previewed.
 
+* Copy files
+
+Mark them, go to another folder and press =y y=.
+
+[[file:demo/out/copy-dark.gif]]
+
+* Project tree
+
+[[file:demo/out/tree-dark.gif]]
+
 * Install
 
-Needs Lem 2.3.0 or later on SBCL. In =init.lisp=:
+Needs Lem 2.3.0 or later on SBCL.
+
+*Development version of Lem.* Add this to =init.lisp= and restart:
 
 #+begin_src lisp
-(asdf:load-asd #p"/path/to/lem-dirvish/lem-dirvish.asd")
-(asdf:load-system :lem-dirvish)
+(lem-extension-manager:lem-use-package "lem-dirvish"
+  :source (:type :git :url "https://github.com/koalabs-ai/lem-dirvish"))
+#+end_src
 
+*Lem 2.3.0.* Get the code:
+
+#+begin_src sh
+git clone https://github.com/koalabs-ai/lem-dirvish ~/.config/lem/lem-dirvish
+#+end_src
+
+and add this to =init.lisp=:
+
+#+begin_src lisp
+(asdf:load-asd (merge-pathnames "lem-dirvish/lem-dirvish.asd" (lem-home)))
+(asdf:load-system :lem-dirvish)
+#+end_src
+
+=init.lisp= is in =~/.config/lem/=, or in =~/.lem/= if you have that folder.
+
+Then choose the keys, because the package sets none by itself:
+
+#+begin_src lisp
 (define-key *global-keymap* "C-x d" 'lem-dirvish:dirvish)
 (define-key *global-keymap* "C-x C-d" 'lem-dirvish:dirvish-side)
 (lem-dirvish:dirvish-replace-directory-mode) ; optional: open every folder with it
@@ -66,7 +92,7 @@ Needs Lem 2.3.0 or later on SBCL. In =init.lisp=:
       lem-dirvish:*sort* :name)         ; or :time, :size, :type
 #+end_src
 
-=src/config.lisp= has the rest.
+[[file:examples/init.lisp]] is a complete configuration to copy from. =src/config.lisp= has the rest of the options.
 
 * Limits
 
@@ -77,6 +103,8 @@ Previews show text and folders; for images and other files, their details. Remot
 #+begin_src sh
 sbcl --non-interactive --load <lem>/.qlot/setup.lisp --load scripts/test.lisp
 #+end_src
+
+To record the animations again: =python3 demo/record.py=.
 
 * License
 
