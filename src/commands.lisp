@@ -61,12 +61,24 @@ When it is already open, go to its list; q closes it."
       (dirvish-quit)
       (kill-buffer name)))
 
+(defun visit-file (path)
+  (let ((directory (parent-path path)))
+    (if (find-if (lambda (char) (find char "[]*?\\")) directory)
+        ;; `find-file' of Lem 2.3.0 escapes these folders twice and finds nothing.
+        ;; The name of the file is the part that this version wants escaped.
+        (switch-to-buffer
+         (find-file-buffer
+          (if (find-symbol "VIRTUAL-DIRECTORY-EXISTS-P" :lem/buffer/file-utils)
+              path
+              (join-path directory (file-namestring (as-pathname path))))))
+        (find-file (as-pathname path)))))
+
 (defun open-file (path)
   (cond ((active-session)
          (delete-buffer (close-session)))
         ((typep (current-window) 'lem-core::side-window)
          (next-window)))
-  (find-file (as-pathname path)))
+  (visit-file path))
 
 (defun entry-deepest-path (entry)
   (if (entry-collapsed entry)
@@ -91,7 +103,7 @@ When it is already open, go to its list; q closes it."
     (when (typep (current-window) 'lem-core::side-window) (next-window))
     (when (one-window-p) (split-window-sensibly (current-window)))
     (next-window)
-    (find-file (as-pathname path))))
+    (visit-file path)))
 
 (define-command dirvish-up () ()
   "Go to the folder that holds this one."

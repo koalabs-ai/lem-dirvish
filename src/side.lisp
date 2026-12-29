@@ -9,7 +9,7 @@
 (defun project-root (directory)
   (as-path (pathname (or (ignore-errors
                           (lem-core/commands/project:find-root
-                           (sb-ext:native-namestring (as-pathname directory :directory t))))
+                           (namestring (as-pathname directory :directory t))))
                          (as-pathname directory :directory t)))))
 
 (defvar *side-window* nil "The window of the side tree.")

@@ -309,7 +309,7 @@
         (setf (listing-git listing) nil)))
     (setf (listing-directory listing) directory
           (listing-filter listing) ""
-          (buffer-directory buffer) (sb-ext:native-namestring (as-pathname directory :directory t)))
+          (buffer-directory buffer) (as-pathname directory :directory t))
     (unless (listing-side-p listing)
       (let ((name (listing-buffer-name directory)))
         (unless (string= name (buffer-name buffer))

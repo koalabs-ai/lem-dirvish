@@ -353,3 +353,23 @@ printf '#!/bin/sh\\nfor f in \"$@\"; do mv -- \"$f\" %s/out/; done\\n' \"$PWD\" 
           (ok (null (side)) "killing the tree closes its window"))
         (lem:switch-to-buffer (lem:make-buffer "dirvish-end"))
         (lem:delete-buffer file)))))
+
+(deftest names-with-brackets
+  ;; folders such as [id] are common in web projects; Lisp pathnames read them as wildcards
+  (with-listing (listing root "mkdir '[id]' .git; echo hi > '[id]/+page.svelte'; echo ho > '[id]/a[1].txt'")
+    (lem-dirvish::move-cursor listing (lem-dirvish::join-path root "[id]"))
+    (lem-dirvish::dirvish-open)
+    (ok (equal '("+page.svelte" "a[1].txt") (names listing)))
+    (dolist (name '("+page.svelte" "a[1].txt"))
+      (let ((path (lem-dirvish::join-path (lem-dirvish::listing-directory listing) name)))
+        (lem-dirvish::move-cursor listing path)
+        (lem-dirvish::dirvish-open)
+        (let ((buffer (lem:current-buffer)))
+          (ok (equal path (lem-dirvish::as-path (pathname (lem:buffer-filename buffer)))) name)
+          (ok (= 2 (length (string-trim '(#\Newline) (lem:buffer-text buffer)))) "with its text")
+          (dirvish-side)
+          (ok (equal path (lem-dirvish::entry-path (lem-dirvish::current-entry (lem-dirvish::side-listing))))
+              "the side tree finds it")
+          (lem-dirvish::close-side)
+          (lem:switch-to-buffer (lem-dirvish::listing-buffer listing))
+          (lem:delete-buffer buffer))))))
