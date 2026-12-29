@@ -1,0 +1,83 @@
+#+TITLE: lem-dirvish
+
+A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspired by [[https://github.com/alexluigit/dirvish][Dirvish]] for Emacs. It is written from scratch in Common Lisp.
+
+#+begin_example
+ docs/     │~/project/src  ⎇ main  2 marked                  │(defun hello (name)
+ notes/    │  ▸ 📁 main/java/   Add the first files  3m    1 │  "Greet NAME."
+›src/      │*M   hello.lisp     Fix the greeting     1m   62 │  (format t "Hello, ~a" name))
+ README.md │*?   new.lisp                           now  310 │
+#+end_example
+
+- Parent folder, listing and live preview, side by side. Closing it brings back your windows exactly as they were.
+- Git state, branch and last commit message for each file, read in the background without taking locks. Works in worktrees.
+- Folders unfold in place. A chain of lone folders shows as one line.
+- A project tree at the left that follows the file you edit.
+- Mark files in several folders, then copy, move or link them to where you are.
+- Nothing is overwritten: a name in use gets a number. Delete moves to the trash.
+- Files that may hold secrets (=.env=, =.pem=, =.key=, =.gpg=...) are not previewed.
+
+* Install
+
+Needs Lem 2.3.0 or later on SBCL. In =init.lisp=:
+
+#+begin_src lisp
+(asdf:load-asd #p"/path/to/lem-dirvish/lem-dirvish.asd")
+(asdf:load-system :lem-dirvish)
+
+(define-key *global-keymap* "C-x d" 'lem-dirvish:dirvish)
+(define-key *global-keymap* "C-x C-d" 'lem-dirvish:dirvish-side)
+(lem-dirvish:dirvish-replace-directory-mode) ; optional: open every folder with it
+#+end_src
+
+* Commands
+
+| Command                 | What it does                                   |
+|-------------------------+------------------------------------------------|
+| =dirvish=               | Open or close the full view at this file       |
+| =dirvish-dwim=          | Open the listing in this window only           |
+| =dirvish-side=          | Open or close the project tree                 |
+| =dirvish-quick-access=  | Jump to one of your places                     |
+
+* Keys
+
+| Key                 | Action                              | Key         | Action                           |
+|---------------------+-------------------------------------+-------------+----------------------------------|
+| =Return=            | open                                | =C=         | copy                             |
+| =o=                 | open in another window              | =R=         | rename or move                   |
+| =^= / =Backspace=   | parent folder                       | =D=         | move to the trash                |
+| =Tab=               | unfold or fold                      | =+=         | new folder                       |
+| =m= =u= =U= =t=     | mark, unmark, unmark all, invert    | =y y=       | copy here what is marked         |
+| =/=                 | show only names with these words    | =y m= =y l= | move here, link here             |
+| =s=                 | sort                                | =w=         | copy the path                    |
+| =.=                 | show or hide dot files              | =i=         | details                          |
+| =a=                 | places                              | =g=         | refresh                          |
+| =M-t=               | full view or one window             | =q= =?=     | close, help                      |
+
+=C=, =R= and =D= use the marks you can see in the listing. =y= uses the marks of every folder.
+
+* Options
+
+#+begin_src lisp
+(setf lem-dirvish:*quick-access* '(("h" "~/" "Home") ("p" "~/projects" "Projects"))
+      lem-dirvish:*attributes* '(:git :icon :message :time :size)
+      lem-dirvish:*layout* '(0.12 0.52) ; width of the parent and the preview
+      lem-dirvish:*show-hidden* t
+      lem-dirvish:*sort* :name)         ; or :time, :size, :type
+#+end_src
+
+=src/config.lisp= has the rest.
+
+* Limits
+
+Previews show text and folders; for images and other files, their details. Remote files are not supported. There is no preview inside the =find-file= prompt yet.
+
+* Tests
+
+#+begin_src sh
+sbcl --non-interactive --load <lem>/.qlot/setup.lisp --load scripts/test.lisp
+#+end_src
+
+* License
+
+MIT

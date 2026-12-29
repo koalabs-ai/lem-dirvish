@@ -1,0 +1,18 @@
+(in-package :lem-dirvish)
+
+(loop :for (keys command)
+        :in '(("Return" dirvish-open) ("o" dirvish-open-other-window)
+              ("^" dirvish-up) ("Backspace" dirvish-up)
+              ("Tab" dirvish-subtree-toggle) ("n" next-line) ("p" previous-line)
+              ("g" dirvish-refresh) ("q" dirvish-quit) ("M-t" dirvish-layout-toggle)
+              ("m" dirvish-mark) ("u" dirvish-unmark) ("U" dirvish-unmark-all)
+              ("t" dirvish-toggle-marks)
+              ("C" dirvish-copy) ("R" dirvish-rename) ("D" dirvish-delete)
+              ("y y" dirvish-yank) ("y m" dirvish-yank-move) ("y l" dirvish-yank-link)
+              ("+" dirvish-make-directory) ("w" dirvish-copy-path)
+              ("/" dirvish-narrow) ("N" dirvish-narrow) ("s" dirvish-sort)
+              ("." dirvish-toggle-hidden) ("a" dirvish-quick-access)
+              ("i" dirvish-info) ("?" dirvish-help))
+      :do (define-key *dirvish-mode-keymap* keys command))
+
+(add-hook *post-command-hook* 'after-command)
