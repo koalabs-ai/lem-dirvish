@@ -2,7 +2,7 @@
 
 A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspired by [[https://github.com/alexluigit/dirvish][Dirvish]] for Emacs. It is written from scratch in Common Lisp.
 
-[[file:demo/out/browse-dark.gif]]
+[[file:demo/browse.gif]]
 
 - Parent folder, listing and live preview, side by side. Closing it brings back your windows exactly as they were.
 - Git state, branch and last commit message for each file, read in the background without taking locks. Works in worktrees.
@@ -17,11 +17,17 @@ A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspi
 
 Mark them, go to another folder and press =y y=.
 
-[[file:demo/out/copy-dark.gif]]
+[[file:demo/copy.gif]]
 
 * Project tree
 
-[[file:demo/out/tree-dark.gif]]
+[[file:demo/tree.gif]]
+
+* Pictures, PDF and video
+
+With [[https://github.com/koalabs-ai/lem-media][lem-media]], the preview shows them. The pictures here are from NASA, public domain.
+
+[[file:demo/pictures.gif]]
 
 * Install
 
@@ -104,8 +110,6 @@ Previews show text and folders. With [[https://github.com/koalabs-ai/lem-media][
 #+begin_src sh
 sbcl --non-interactive --load <lem>/.qlot/setup.lisp --load scripts/test.lisp
 #+end_src
-
-To record the animations again: =python3 demo/record.py=.
 
 * License
 
