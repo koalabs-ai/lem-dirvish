@@ -347,6 +347,19 @@ Marks left in other folders do not count: only `yank' reaches those."
     (copy-to-clipboard-with-killring text)
     (message "Copied: ~A" text)))
 
+(defun preview-call (function &rest arguments)
+  (let* ((session (or (active-session) (editor-error "Only in the full view")))
+         (buffer (session-preview-buffer session)) (media (and buffer (media '#:buffer-media buffer))))
+    (unless media (editor-error "Not a picture, a PDF or a video"))
+    (apply #'media function media arguments)))
+
+(define-command dirvish-play () ()
+  "Play the video or the sound at the cursor in the preview; again, pause."
+  (preview-call '#:toggle-play))
+
+(define-command dirvish-next-page () () "Next page of the PDF in the preview." (preview-call '#:turn-page 1))
+(define-command dirvish-previous-page () () "Page before, in the preview." (preview-call '#:turn-page -1))
+
 (define-command dirvish-info () ()
   "Show the details of this file."
   (let* ((listing (current-listing))
@@ -363,7 +376,7 @@ Marks left in other folders do not count: only `yank' reaches those."
              "C copy         R rename/move    D trash       + new folder    w copy path"
              "y y copy marked here    y m move marked here    y l link marked here"
              "/ narrow       s sort           . hidden      a places        i details"
-             "M-t full view or one window")))
+             "v play video   J K pages of a PDF               M-t full view or one window")))
 
 (define-command dirvish-replace-directory-mode () ()
   "Open folders with Dirvish everywhere, also from find-file."

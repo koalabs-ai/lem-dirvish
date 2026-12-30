@@ -13,9 +13,20 @@
               ("+" dirvish-make-directory) ("w" dirvish-copy-path)
               ("/" dirvish-narrow) ("N" dirvish-narrow) ("s" dirvish-sort)
               ("." dirvish-toggle-hidden) ("a" dirvish-quick-access)
+              ("v" dirvish-play) ("J" dirvish-next-page) ("K" dirvish-previous-page)
               ("i" dirvish-info) ("?" dirvish-help))
       :do (define-key *dirvish-mode-keymap* keys command))
 
 (define-key *dirvish-preview-mode-keymap* "q" 'dirvish-quit)
 
 (add-hook *post-command-hook* 'after-command)
+
+(defun after-theme ()
+  "The names keep the colors they were written with: write them again."
+  (dolist (listing (all-listings)) (draw listing))
+  (let ((session (active-session)))
+    (when session
+      (setf (session-shown session) nil)
+      (update-panes session))))
+
+(add-hook *after-load-theme-hook* 'after-theme)

@@ -7,7 +7,7 @@
         (variable-value 'highlight-line :buffer (current-buffer)) t
         ;; short: the columns are narrow, and the title already says the folder
         (variable-value 'modeline-format :buffer (current-buffer))
-        '("  Dirvish" (modeline-posline nil :right))
+        '(info-line (count-line nil :right))
         (buffer-read-only-p (current-buffer)) t))
 
 (defstruct listing
@@ -84,17 +84,71 @@
     ((#\? #\A) 'git-added-attribute)
     (t 'git-modified-attribute)))
 
+(defvar *color-of-type* (make-hash-table :test 'equal) "*file-colors* turned around, for speed.")
+(defvar *color-of-type-from* nil "The value of *file-colors* it was made from.")
+
+(defun type-attribute (type)
+  (unless (eq *color-of-type-from* *file-colors*)
+    (clrhash *color-of-type*)
+    (loop :for (attribute . types) :in *file-colors*
+          :do (dolist (type types) (setf (gethash type *color-of-type*) attribute)))
+    (setf *color-of-type-from* *file-colors*))
+  (and type (gethash (string-downcase type) *color-of-type*)))
+
 (defun name-attribute (entry)
   (cond ((eq :broken (entry-type entry)) 'broken-attribute)
         ((entry-link entry) 'link-attribute)
-        ((entry-directory-p entry) 'folder-attribute)))
+        ((entry-directory-p entry) 'folder-attribute)
+        ((null *file-colors*) nil)
+        ((type-attribute (file-type-name (entry-name entry))))
+        ((and (eq :file (entry-type entry)) (logtest #o111 (entry-mode entry))) 'program-attribute)))
+
+(defun time-attribute (entry)
+  "What changed in the last day stands out."
+  (if (< (- (unix-now) (entry-mtime entry)) 86400) 'recent-attribute 'dim-attribute))
+
+(defvar *file-icons*
+  '((#xf1c5 "png" "jpg" "jpeg" "gif" "webp" "bmp" "heic" "avif" "tif" "tiff" "ico" "psd" "xcf" "svg")
+    (#xf1c8 "mp4" "mov" "mkv" "webm" "avi" "m4v")
+    (#xf1c7 "mp3" "flac" "wav" "ogg" "opus" "m4a")
+    (#xf1c1 "pdf")
+    (#xf1c6 "zip" "tar" "gz" "tgz" "xz" "bz2" "zst" "7z" "rar" "deb" "rpm" "iso" "apk" "whl")
+    (#xf1c2 "doc" "docx" "odt")
+    (#xf1c3 "xls" "xlsx" "ods" "csv")
+    (#xf1c4 "ppt" "pptx")
+    (#xf15c "txt" "org" "tex" "rst" "epub" "log")
+    (#xe73e "md")
+    (#xe73c "py")
+    (#xe74e "js" "mjs" "jsx")
+    (#xe628 "ts" "tsx")
+    (#xe736 "html")
+    (#xe749 "css" "scss")
+    (#xe7a8 "rs")
+    (#xe627 "go")
+    (#xf489 "sh" "bash" "zsh" "fish")
+    (#xf1c0 "sql" "db" "sqlite")
+    (#xe632 "el")
+    (#xf121 "lisp" "asd" "scm" "clj" "c" "h" "cpp" "hpp" "java" "kt" "rb" "php" "lua" "swift" "zig" "hs" "ml" "ex" "exs" "nix" "svelte" "vue")
+    (#xf013 "json" "yaml" "yml" "toml" "ini" "conf" "cfg" "xml" "service" "desktop")
+    (#xf023 "lock" "pem" "key" "gpg" "age" "env"))
+  "Icons of the Nerd Fonts, version 3, by the type of file: lists of (NUMBER TYPE...).")
+
+(defvar *icon-of-type*
+  (let ((table (make-hash-table :test 'equal)))
+    (loop :for (number . types) :in *file-icons*
+          :do (dolist (type types) (setf (gethash type table) (string (code-char number)))))
+    table))
 
 (defun entry-icon (entry)
-  (or (if (entry-directory-p entry)
-          (icon-string "folder")
-          (or (icon-string-by-ext (file-type-name (entry-name entry)))
-              (icon-string-by-ext "txt")))
-      ""))
+  "The icon and the space after it, always three columns: some icons are two wide."
+  (let ((icon (icon-of entry))) (concatenate 'string icon (pad (- 3 (string-width icon))))))
+
+(defun icon-of (entry)
+  (cond ((entry-link entry) (string (code-char #xf0c1)))
+        ((entry-directory-p entry) (string (code-char (if (string= ".git" (entry-name entry)) #xf1d3 #xf07b))))
+        ((gethash (string-downcase (or (file-type-name (entry-name entry)) "")) *icon-of-type*))
+        ((logtest #o111 (entry-mode entry)) (string (code-char #xf085)))
+        (t (string (code-char #xf15b)))))
 
 (defun entry-size-text (entry)
   (cond ((entry-directory-p entry) (if (entry-count entry) (princ-to-string (entry-count entry)) ""))
@@ -131,8 +185,7 @@
                    (t "▸ "))
              'dim-attribute)
         (when (and *icons* (member :icon attributes))
-          (put (entry-icon entry))
-          (put " "))
+          (put (entry-icon entry) (name-attribute entry)))
         (put (fit (printable (concatenate 'string (entry-name entry)
                                           (if (entry-directory-p entry) "/" "")))
                   (- body column))
@@ -153,9 +206,9 @@
         (when (plusp right)
           (put (pad (- body column)))
           (when (member :time attributes)
-            (put (format nil "~5@A " (format-age (entry-mtime entry))) 'dim-attribute))
+            (put (format nil "~5@A " (format-age (entry-mtime entry))) (time-attribute entry)))
           (when (member :size attributes)
-            (put (format nil "~6@A " (entry-size-text entry)))))))
+            (put (format nil "~6@A " (entry-size-text entry)) (if (entry-directory-p entry) 'dim-attribute nil))))))
     (insert-character point #\Newline)
     (put-text-property start point 'entry entry)))
 
@@ -174,10 +227,39 @@
          (path (if (listing-side-p listing)
                    (base-name (listing-directory listing))
                    (short-path (listing-directory listing)))))
-    (insert-string point (fit (printable path) width) :attribute 'header-attribute)
+    ;; the folders before the last one are quiet
+    (let* ((path (fit (printable path) width)) (end (max 0 (1- (length path))))
+           (last (or (position #\/ path :end end :from-end t) -1)))
+      (insert-string point (subseq path 0 (1+ last)) :attribute 'dim-attribute)
+      (insert-string point (subseq path (1+ last)) :attribute 'header-attribute))
     (insert-string point (fit (printable details) (- width (string-width path)))
                    :attribute 'dim-attribute)
     (insert-character point #\Newline)))
+
+(defun info-line (window)
+  "For the bar below: permissions, size and date of the file at the cursor."
+  (let* ((listing (buffer-listing (window-buffer window))) (entry (and listing (entry-at (window-point window)))))
+    (cond ((null entry) "  ")
+          ((listing-side-p listing) (format nil "  ~A" (entry-size-text entry)))
+          (t (fit (format nil "  ~A  ~A  ~A~@[  → ~A~]" (format-mode (entry-mode entry))
+                          (if (entry-directory-p entry)
+                              (format nil "~@[~D items~]" (entry-count entry))
+                              (entry-size-text entry))
+                          (format-date (entry-mtime entry))
+                          (and (entry-link entry) (printable (entry-link entry))))
+                  (max 10 (- (window-width window) 22)))))))
+
+(defun count-line (window)
+  "For the bar below: which file of how many, and the size of the marked ones."
+  (let ((listing (buffer-listing (window-buffer window))))
+    (if (null listing) ""
+        (let* ((entries (listing-entries listing)) (marks (listing-marks listing)))
+          (if (plusp (hash-table-count marks))
+              (format nil "~D marked, ~A  " (hash-table-count marks)
+                      (format-size (loop :for entry :in entries
+                                         :when (and (gethash (entry-path entry) marks) (eq :file (entry-type entry)))
+                                           :sum (entry-size entry))))
+              (format nil "~D of ~D  " (max 0 (min (length entries) (1- (line-number-at-point (window-point window))))) (length entries)))))))
 
 (defun listing-width (listing)
   (let ((window (or (first (get-buffer-windows (listing-buffer listing)))

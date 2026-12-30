@@ -5,7 +5,15 @@
      :keymap *dirvish-preview-mode-keymap*)
   (setf (variable-value 'line-wrap :buffer (current-buffer)) nil
         (variable-value 'highlight-line :buffer (current-buffer)) nil
-        (variable-value 'modeline-format :buffer (current-buffer)) '("  ")))
+        (variable-value 'modeline-format :buffer (current-buffer)) '(pane-title)))
+
+(defun pane-title (window)
+  (format nil "  ~@[~A~]" (buffer-value (window-buffer window) 'title)))
+
+(defun media (function &rest arguments)
+  "Call FUNCTION of lem-media, a package that may not be there."
+  (let* ((package (and *preview-media* (find-package :lem-media))) (symbol (and package (find-symbol (string function) package))))
+    (when (and symbol (fboundp symbol)) (apply symbol arguments))))
 
 (defun make-pane-buffer (name)
   (let ((buffer (make-buffer name :temporary t :enable-undo-p nil)))
@@ -61,8 +69,9 @@ its hooks could start a language server for a file that is only being looked at.
 
 (defun insert-names (point entries &optional current)
   (dolist (entry entries)
-    (insert-string point (format nil "~:[ ~;›~]~A~:[~;/~]~%"
+    (insert-string point (format nil "~:[ ~;›~]~@[~A~]~A~:[~;/~]~%"
                                  (equal current (entry-path entry))
+                                 (and *icons* (entry-icon entry))
                                  (printable (entry-name entry))
                                  (entry-directory-p entry))
                    :attribute (if (equal current (entry-path entry))
@@ -85,6 +94,13 @@ its hooks could start a language server for a file that is only being looked at.
 
 (defun show-preview (buffer entry &key (hidden t))
   "Fill BUFFER with a look at ENTRY."
+  (media '#:clear-media buffer)
+  (setf (buffer-value buffer 'title) (and entry (printable (entry-name entry))))
+  (or (and entry (eq :file (entry-type entry)) (not (preview-disabled-p (entry-path entry)))
+           (media '#:show-media buffer (entry-path entry)))
+      (show-text-preview buffer entry hidden)))
+
+(defun show-text-preview (buffer entry hidden)
   (call-with-pane
    buffer
    (lambda (point)

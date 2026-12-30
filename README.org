@@ -10,6 +10,7 @@ A file manager for the [[https://github.com/lem-project/lem][Lem]] editor, inspi
 - A project tree at the left that follows the file you edit.
 - Mark files in several folders, then copy, move or link them to where you are.
 - Nothing is overwritten: a name in use gets a number. Delete moves to the trash.
+- Names have a color and an icon for each kind of file, and the bar shows permissions, size and date. It needs a Nerd Font; =lem-dirvish:*icons*= turns the icons off.
 - Files that may hold secrets (=.env=, =.pem=, =.key=, =.gpg=...) are not previewed.
 
 * Copy files
@@ -96,7 +97,7 @@ Then choose the keys, because the package sets none by itself:
 
 * Limits
 
-Previews show text and folders; for images and other files, their details. Remote files are not supported. There is no preview inside the =find-file= prompt yet.
+Previews show text and folders. With [[https://github.com/miguelvalenciav/lem-media][lem-media]] they also show pictures, PDF pages (=J= =K=) and video (=v= plays it) in terminals that can; without it, and for other files, their details. Remote files are not supported. There is no preview inside the =find-file= prompt yet.
 
 * Tests
 
