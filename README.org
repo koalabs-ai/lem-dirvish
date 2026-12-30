@@ -97,7 +97,7 @@ Then choose the keys, because the package sets none by itself:
 
 * Limits
 
-Previews show text and folders. With [[https://github.com/miguelvalenciav/lem-media][lem-media]] they also show pictures, PDF pages (=J= =K=) and video (=v= plays it) in terminals that can; without it, and for other files, their details. Remote files are not supported. There is no preview inside the =find-file= prompt yet.
+Previews show text and folders. With [[https://github.com/koalabs-ai/lem-media][lem-media]] they also show pictures, PDF pages (=J= =K=) and video (=v= plays it) in terminals that can; without it, and for other files, their details. Remote files are not supported. There is no preview inside the =find-file= prompt yet.
 
 * Tests
 
