@@ -23,6 +23,7 @@
   (marks (make-hash-table :test 'equal))
   (last-seen (make-hash-table :test 'equal)) ; folder -> path the cursor was on
   git
+  drawn-width                           ; the lines were written for this many columns
   (generation 0))                       ; old background answers are dropped
 
 (defun buffer-listing (&optional (buffer (current-buffer)))
@@ -309,6 +310,7 @@
          (old (entry-at cursor))
          (line (line-number-at-point cursor))
          (width (listing-width listing)))
+    (setf (listing-drawn-width listing) width)
     (with-buffer-read-only buffer nil
       (let ((*inhibit-read-only* t))
         (erase-buffer buffer)

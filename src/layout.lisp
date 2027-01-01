@@ -8,6 +8,7 @@
   window                                ; the listing's
   listing parent-buffer preview-buffer
   size                                  ; of the display when it opened
+  width                                 ; of the display that the columns are for
   shown timer)
 
 (defvar *session* nil)
@@ -32,6 +33,46 @@
 (defun show-in-window (window buffer)
   (with-current-window window (switch-to-buffer buffer nil nil)))
 
+(defun make-columns (session)
+  "Split the window of the list, the only one, into the columns that fit the display."
+  (setf (session-width session) (display-width))
+  (multiple-value-bind (parent list preview) (column-widths (display-width))
+    (when (plusp parent)
+      (split-window-horizontally (current-window) :width parent)
+      (let ((left (current-window))
+            (right (find (current-window) (window-list) :test-not #'eq)))
+        (setf (session-parent-buffer session) (make-pane-buffer "*Dirvish parent*"))
+        (show-in-window left (session-parent-buffer session))
+        (setf (current-window) right)))
+    (let ((window (current-window)))
+      (setf (session-window session) window)
+      (when (plusp preview)
+        (let ((before (window-list)))
+          (split-window-horizontally window :width list)
+          (setf (session-preview-buffer session) (make-pane-buffer "*Dirvish preview*"))
+          (show-in-window (first (set-difference (window-list) before))
+                          (session-preview-buffer session))))
+      (setf (current-window) window))))
+
+(defun delete-panes (session)
+  (dolist (buffer (list (session-parent-buffer session) (session-preview-buffer session)))
+    (when (and buffer (not (deleted-buffer-p buffer))) (delete-buffer buffer)))
+  (setf (session-parent-buffer session) nil
+        (session-preview-buffer session) nil))
+
+(defun fit-columns (session)
+  "Make the columns again when the display has another width: one may fit now, or not any more."
+  (unless (or (eql (session-width session) (display-width))
+              (deleted-window-p (session-window session))
+              (floating-window-p (current-window))) ; a question is open: after it
+    (setf (current-window) (session-window session))
+    (delete-other-windows)
+    (delete-panes session)
+    (make-columns session)
+    (setf (session-shown session) nil)
+    (draw (session-listing session))
+    (update-panes session)))
+
 (defun open-session (buffer)
   "Show the listing BUFFER in the full view."
   (when *session* (close-session))
@@ -45,23 +86,8 @@
       (show-frame frame)
       (setup-frame frame buffer)
       (setf (current-buffer) buffer))
-    (multiple-value-bind (parent list preview) (column-widths (display-width))
-      (when (plusp parent)
-        (split-window-horizontally (current-window) :width parent)
-        (let ((left (current-window))
-              (right (find (current-window) (window-list) :test-not #'eq)))
-          (setf (session-parent-buffer session) (make-pane-buffer "*Dirvish parent*"))
-          (show-in-window left (session-parent-buffer session))
-          (setf (current-window) right)))
-      (let ((window (current-window)))
-        (setf (session-window session) window)
-        (when (plusp preview)
-          (let ((before (window-list)))
-            (split-window-horizontally window :width list)
-            (setf (session-preview-buffer session) (make-pane-buffer "*Dirvish preview*"))
-            (show-in-window (first (set-difference (window-list) before))
-                            (session-preview-buffer session))))
-        (setf (current-window) window)))
+    (setf (session-window session) (current-window))
+    (make-columns session)
     (setf *session* session)
     (draw (session-listing session))
     (update-panes session)))
@@ -80,8 +106,7 @@
         (unless (equal (session-size session) (cons (display-width) (display-height)))
           (update-on-display-resized)))
       (teardown-frame (session-frame session))
-      (dolist (buffer (list (session-parent-buffer session) (session-preview-buffer session)))
-        (when (and buffer (not (deleted-buffer-p buffer))) (delete-buffer buffer)))
+      (delete-panes session)
       (listing-buffer (session-listing session)))))
 
 (defun update-panes (session)
@@ -141,4 +166,29 @@
              (switch-to-buffer buffer)))
           ((eq (current-window) (session-window session))
            (setf (session-listing session) (buffer-listing (window-buffer (current-window))))
+           (fit-columns session)
            (schedule-panes session)))))
+
+;;; the display or a window has another size
+
+(defun after-resize ()
+  (let ((session (active-session)))
+    (when session (fit-columns session)))
+  (dolist (listing (all-listings))
+    (when (and (listing-window listing)
+               (not (eql (listing-drawn-width listing) (listing-width listing))))
+      (draw listing))))
+
+(defvar *resize-noted* nil)
+
+(defun note-resize (window)
+  "Lem is still moving its windows when it calls this: do the work after it ends."
+  (when (and *async* (not *resize-noted*)
+             (or (active-session) (buffer-listing (window-buffer window))))
+    (setf *resize-noted* t)
+    (send-event (lambda ()
+                  (setf *resize-noted* nil)
+                  (after-resize)
+                  (redraw-display)))))
+
+(add-hook *window-size-change-functions* 'note-resize)

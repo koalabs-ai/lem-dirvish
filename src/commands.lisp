@@ -18,12 +18,16 @@ When it is already open, go to its list; q closes it."
                    (open-session (make-listing-buffer directory :select file))))))))
 
 (define-command dirvish-dwim () ()
-  "Open the file manager in this window only, at the current file."
-  (multiple-value-bind (directory file) (start-place)
-    (let ((buffer (directory-buffer directory)))
-      (switch-to-buffer buffer)
-      (draw (buffer-listing buffer))
-      (move-cursor (buffer-listing buffer) file))))
+  "Open the file manager at the current file: on the whole screen when this is
+the only window, and in this window only when there are more."
+  (if (or (active-session)
+          (and (one-window-p) (null (frame-leftside-window (current-frame)))))
+      (dirvish)
+      (multiple-value-bind (directory file) (start-place)
+        (let ((buffer (directory-buffer directory)))
+          (switch-to-buffer buffer)
+          (draw (buffer-listing buffer))
+          (move-cursor (buffer-listing buffer) file)))))
 
 (define-command dirvish-layout-toggle () ()
   "Change between the full view and this window only."

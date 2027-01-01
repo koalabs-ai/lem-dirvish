@@ -68,7 +68,7 @@ Then choose the keys, because the package sets none by itself:
 | Command                 | What it does                                   |
 |-------------------------+------------------------------------------------|
 | =dirvish=               | Open the full view at this file; =q= closes it   |
-| =dirvish-dwim=          | Open the listing in this window only           |
+| =dirvish-dwim=          | Full view if there is one window, else only in this one |
 | =dirvish-side=          | Open the project tree, go to it, close it      |
 | =dirvish-quick-access=  | Jump to one of your places                     |
 
